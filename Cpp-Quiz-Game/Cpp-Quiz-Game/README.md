@@ -6,14 +6,15 @@ A console-based **C++ Quiz Game System** built to practice and demonstrate **Obj
 
 - Interactive C++ / OOP multiple-choice quiz
 - Player name input
-- Input validation for answer choices
+- Whole-line input validation for answer choices and replay
 - Progress bar and score visualization
 - Correct / wrong answer feedback
 - Answer explanations
 - Final score and accuracy dashboard
 - Performance level indicator
 - Play-again option
-- Windows and ANSI-compatible console color handling
+- Windows and ANSI-compatible console color handling (plain output for redirected streams)
+- Clean shutdown on end-of-input instead of looping indefinitely
 
 ## 🛠️ Technologies Used
 

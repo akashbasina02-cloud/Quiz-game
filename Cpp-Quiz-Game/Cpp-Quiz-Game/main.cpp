@@ -6,8 +6,13 @@
 #include <limits>
 #include <cctype>
 #include <sstream>
+#include <optional>
+#include <cstdlib>
 #ifdef _WIN32
 #include <windows.h>
+#include <io.h>
+#else
+#include <unistd.h>
 #endif
 
 using namespace std;
@@ -29,7 +34,17 @@ namespace UI {
         BLUE = 9
     };
 
+    bool terminalOutput() {
+#ifdef _WIN32
+        return _isatty(_fileno(stdout)) != 0;
+#else
+        const char* term = getenv("TERM");
+        return isatty(STDOUT_FILENO) && term && string(term) != "dumb";
+#endif
+    }
+
     void color(int c) {
+        if (!terminalOutput()) return;
 #ifdef _WIN32
         SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), c);
 #else
@@ -47,6 +62,7 @@ namespace UI {
     }
 
     void reset() {
+        if (!terminalOutput()) return;
 #ifdef _WIN32
         SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), DEFAULT);
 #else
@@ -55,10 +71,11 @@ namespace UI {
     }
 
     void clearScreen() {
+        if (!terminalOutput()) return;
 #ifdef _WIN32
         system("cls");
 #else
-        system("clear");
+        cout << "\033[2J\033[H";
 #endif
     }
 
@@ -194,8 +211,8 @@ namespace UI {
         color(GRAY);
         cout << "\n  Press ENTER to continue...";
         reset();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cin.get();
+        string line;
+        getline(cin, line);
     }
 }
 
@@ -418,27 +435,26 @@ public:
 // ============================================================
 class InputValidator {
 public:
-    static int readOption(int minValue, int maxValue) {
-        int choice;
-
+    static optional<int> readOption(int minValue, int maxValue) {
         while (true) {
             UI::color(UI::YELLOW);
             cout << "\n  >> ENTER YOUR ANSWER (" << minValue
                  << "-" << maxValue << "): ";
             UI::reset();
 
-            if (cin >> choice &&
-                choice >= minValue &&
-                choice <= maxValue) {
+            string line;
+            if (!getline(cin, line)) return nullopt;
+            istringstream input(line);
+            int choice;
+            char extra;
+            if (input >> choice && !(input >> extra) &&
+                choice >= minValue && choice <= maxValue) {
                 return choice;
             }
 
             UI::color(UI::RED);
             cout << "  Invalid input! Please enter a valid option.\n";
             UI::reset();
-
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
         }
     }
 };
@@ -538,7 +554,7 @@ public:
          const vector<shared_ptr<Question>>& questionSet)
         : player(playerName), questions(questionSet) {}
 
-    void start() {
+    bool start() {
         UI::clearScreen();
         UI::logo();
 
@@ -567,9 +583,10 @@ public:
                 static_cast<int>(questions.size())
             );
 
-            int answer = InputValidator::readOption(1, 4);
+            auto answer = InputValidator::readOption(1, 4);
+            if (!answer) return false;
 
-            if (questions[i]->checkAnswer(answer)) {
+            if (questions[i]->checkAnswer(*answer)) {
                 UI::correct();
                 cout << "  Explanation: "
                      << questions[i]->getExplanation() << "\n";
@@ -606,12 +623,13 @@ public:
                 cout << "\n  Press ENTER for the next question...";
                 UI::reset();
 
-                cin.ignore(numeric_limits<streamsize>::max(), '\n');
-                cin.get();
+                string line;
+                if (!getline(cin, line)) return false;
             }
         }
 
         Result::show(player, static_cast<int>(questions.size()));
+        return true;
     }
 };
 
@@ -634,7 +652,7 @@ int main() {
     UI::color(UI::YELLOW);
     cout << "\n  ENTER PLAYER NAME: ";
     UI::reset();
-    getline(cin, playerName);
+    if (!getline(cin, playerName)) return 0;
 
     if (playerName.empty()) {
         playerName = "Player";
@@ -649,17 +667,20 @@ int main() {
     cout << "  +--------------------------------------------------------------+\n";
     UI::reset();
 
-    int category = InputValidator::readOption(1, 1);
-    (void)category;
+    auto category = InputValidator::readOption(1, 1);
+    if (!category) return 0;
 
     vector<shared_ptr<Question>> questions =
         QuestionBank::getCppQuestions();
 
-    char playAgain;
+    char playAgain = 'n';
 
     do {
         Quiz quiz(playerName, questions);
-        quiz.start();
+        if (!quiz.start()) {
+            cout << "\n  Input ended. Session closed.\n";
+            break;
+        }
 
         UI::header("PLAY AGAIN?", "Keep improving your score!");
 
@@ -671,23 +692,25 @@ int main() {
         cout << "  [N] NO  - Exit the quiz\n";
         UI::reset();
 
-        cout << "\n  Enter choice: ";
-        cin >> playAgain;
-
-        playAgain = static_cast<char>(
-            tolower(static_cast<unsigned char>(playAgain))
-        );
-
-        while (playAgain != 'y' && playAgain != 'n') {
+        while (true) {
+            cout << "\n  Enter choice: ";
+            string line;
+            if (!getline(cin, line)) {
+                playAgain = 'n';
+                break;
+            }
+            istringstream input(line);
+            char choice, extra;
+            if (input >> choice && !(input >> extra)) {
+                choice = static_cast<char>(tolower(static_cast<unsigned char>(choice)));
+                if (choice == 'y' || choice == 'n') {
+                    playAgain = choice;
+                    break;
+                }
+            }
             UI::color(UI::RED);
-            cout << "  Invalid choice! Please enter Y or N: ";
+            cout << "  Invalid choice! Please enter Y or N.\n";
             UI::reset();
-
-            cin >> playAgain;
-
-            playAgain = static_cast<char>(
-                tolower(static_cast<unsigned char>(playAgain))
-            );
         }
 
     } while (playAgain == 'y');
