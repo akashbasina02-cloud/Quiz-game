@@ -12,7 +12,8 @@ A console-based **C++ Quiz Game System** built to practice and demonstrate **Obj
 - Answer explanations
 - Final score and accuracy dashboard
 - Performance level indicator
-- Play-again option
+- Play-again option with completed-attempt history, best and latest score, and improvement
+- End-of-round missed-answer review showing your selection, correct answer and explanation
 - Windows and ANSI-compatible console color handling (plain output for redirected streams)
 - Clean shutdown on end-of-input instead of looping indefinitely
 
@@ -73,6 +74,12 @@ g++ -std=c++17 main.cpp -o quiz_game
 ./quiz_game
 ```
 
+## Automated regression checks
+
+From the repository root, run `python3 test_quiz.py` (requires a C++17 compiler and Python 3 for the test harness only). The actual command-line application is compiled and exercised with seven regression scenarios, including replay, incomplete input, and the original sample.
+
+Completed attempts are stored only in memory; an interrupted game does not affect the session-level results.
+
 ## 🖥️ Sample Output
 
 A recorded sample run is available here:
@@ -81,7 +88,7 @@ A recorded sample run is available here:
 
 ## 📸 Screenshots
 
-The `screenshots` folder contains visual captures of the quiz interface and final results dashboard.
+The `screenshots` folder contains historical visual captures of the original quiz interface and final results dashboard; the new answer review and session history are not shown in those screenshots.
 
 ## 🎯 Project Purpose
 

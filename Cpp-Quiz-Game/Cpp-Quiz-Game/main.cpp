@@ -8,6 +8,7 @@
 #include <sstream>
 #include <optional>
 #include <cstdlib>
+#include <algorithm>
 #ifdef _WIN32
 #include <windows.h>
 #include <io.h>
@@ -302,6 +303,17 @@ public:
         return "Unknown";
     }
 
+    const string& getQuestionText() const {
+        return questionText;
+    }
+
+    string getOption(int number) const {
+        if (number < 1 || number > static_cast<int>(options.size())) {
+            return "Unknown";
+        }
+        return options[number - 1];
+    }
+
     string getExplanation() const {
         return explanation;
     }
@@ -548,11 +560,34 @@ class Quiz {
 private:
     Player player;
     vector<shared_ptr<Question>> questions;
+    struct MissedAnswer {
+        size_t questionIndex;
+        int selected;
+    };
+    vector<MissedAnswer> missedAnswers;
+
+    void showReview() const {
+        UI::header("ANSWER REVIEW", "Focus your next attempt");
+        if (missedAnswers.empty()) {
+            cout << "  No missed answers. Perfect score!\n";
+            return;
+        }
+        for (const auto& missed : missedAnswers) {
+            const auto& question = questions[missed.questionIndex];
+            cout << "  Q" << missed.questionIndex + 1 << ": "
+                 << question->getQuestionText() << "\n";
+            cout << "    Your answer:    " << question->getOption(missed.selected) << "\n";
+            cout << "    Correct answer: " << question->getCorrectAnswer() << "\n";
+            cout << "    Explanation:    " << question->getExplanation() << "\n\n";
+        }
+    }
 
 public:
     Quiz(const string& playerName,
          const vector<shared_ptr<Question>>& questionSet)
         : player(playerName), questions(questionSet) {}
+
+    int getScore() const { return player.getScore(); }
 
     bool start() {
         UI::clearScreen();
@@ -593,6 +628,7 @@ public:
                 player.increaseScore();
             }
             else {
+                missedAnswers.push_back({i, *answer});
                 UI::wrong();
 
                 UI::color(UI::YELLOW);
@@ -629,6 +665,7 @@ public:
         }
 
         Result::show(player, static_cast<int>(questions.size()));
+        showReview();
         return true;
     }
 };
@@ -674,6 +711,7 @@ int main() {
         QuestionBank::getCppQuestions();
 
     char playAgain = 'n';
+    vector<int> completedScores;
 
     do {
         Quiz quiz(playerName, questions);
@@ -682,6 +720,7 @@ int main() {
             break;
         }
 
+        completedScores.push_back(quiz.getScore());
         UI::header("PLAY AGAIN?", "Keep improving your score!");
 
         UI::color(UI::GREEN);
@@ -717,6 +756,19 @@ int main() {
 
     UI::clearScreen();
     UI::header("SESSION ENDED", "Thank you for playing!");
+    cout << "  Completed attempts: " << completedScores.size() << "\n";
+    if (!completedScores.empty()) {
+        cout << "  Best score: "
+             << *max_element(completedScores.begin(), completedScores.end())
+             << " / " << questions.size() << "\n";
+        cout << "  Most recent score: " << completedScores.back()
+             << " / " << questions.size() << "\n";
+        if (completedScores.size() > 1) {
+            int change = completedScores.back() - completedScores.front();
+            cout << "  Change from first: " << (change > 0 ? "+" : "") << change
+                 << " point(s)\n";
+        }
+    }
 
     UI::color(UI::CYAN);
     cout << "  Keep practicing C++ and OOP. See you next time!\n";
