@@ -9,6 +9,11 @@
 #include <optional>
 #include <cstdlib>
 #include <algorithm>
+#include <fstream>
+#include <random>
+#include <chrono>
+#include <charconv>
+#include <cstdint>
 #ifdef _WIN32
 #include <windows.h>
 #include <io.h>
@@ -673,7 +678,69 @@ public:
 // ============================================================
 //                           MAIN
 // ============================================================
-int main() {
+// Optional persistent history is local-only and opt-in. No names are written by default.
+struct AttemptRecord {
+    string name;
+    int correct, total;
+    long long elapsedMs;
+};
+bool readRecord(const string& line, AttemptRecord& r) {
+    istringstream in(line);
+    char extra;
+    return bool(in >> quoted(r.name) >> r.correct >> r.total >> r.elapsedMs)
+        && !(in >> extra) && r.total >= 5 && r.total <= 10
+        && r.correct >= 0 && r.correct <= r.total && r.elapsedMs >= 0;
+}
+bool storeAttempt(const string& path, const AttemptRecord& r) {
+    ofstream file(path, ios::app);
+    if (!file) return false;
+    file << quoted(r.name) << ' ' << r.correct << ' ' << r.total << ' ' << r.elapsedMs << '\n';
+    file.flush();
+    return bool(file);
+}
+void showLeaderboard(const string& path, int total) {
+    ifstream file(path);
+    if (!file) return;
+    vector<AttemptRecord> records;
+    string line;
+    while (getline(file, line)) {
+        AttemptRecord r;
+        if (readRecord(line, r) && r.total == total) records.push_back(r);
+    }
+    stable_sort(records.begin(), records.end(), [](const AttemptRecord& a, const AttemptRecord& b) {
+        return a.correct != b.correct ? a.correct > b.correct : a.elapsedMs < b.elapsedMs;
+    });
+    UI::header("LOCAL LEADERBOARD", "Completed attempts only; same question count");
+    for (size_t i = 0; i < min<size_t>(5, records.size()); ++i)
+        cout << "  " << i+1 << ". " << records[i].name << " | " << records[i].correct
+             << "/" << records[i].total << " | " << records[i].elapsedMs << " ms\n";
+}
+void usage() {
+    cout << "Usage: quiz_game [--seed N] [--quick] [--history FILE]\n"
+         << "  --seed N      Shuffle using a reproducible unsigned integer seed.\n"
+         << "  --quick       Five-question drill (default: original ten).\n"
+         << "  --history FILE  Opt in to local name, score and elapsed-time storage.\n";
+}
+int main(int argc, char* argv[]) {
+    optional<uint32_t> seed;
+    bool quick = false;
+    string historyPath;
+    for (int i=1; i<argc; ++i) {
+        string arg=argv[i];
+        if (arg=="--help") { usage(); return 0; }
+        if (arg=="--quick") { quick=true; continue; }
+        if (arg=="--history" && i+1<argc) {
+            historyPath=argv[++i]; if(!historyPath.empty()) continue;
+        }
+        if (arg=="--seed" && i+1<argc) {
+            string v=argv[++i]; uint32_t n=0;
+            auto parsed=from_chars(v.data(),v.data()+v.size(),n);
+            if(parsed.ec==errc{} && parsed.ptr==v.data()+v.size()) { seed=n; continue; }
+        }
+        cerr << "Invalid argument: " << arg << "\n";
+        usage(); return 2;
+    }
+
     UI::clearScreen();
     UI::logo();
 
@@ -710,17 +777,29 @@ int main() {
     vector<shared_ptr<Question>> questions =
         QuestionBank::getCppQuestions();
 
+    if (seed) {
+        mt19937 rng(*seed);
+        shuffle(questions.begin(), questions.end(), rng);
+    }
+    if (quick) questions.resize(5);
+
     char playAgain = 'n';
     vector<int> completedScores;
 
     do {
         Quiz quiz(playerName, questions);
+        auto started=chrono::steady_clock::now();
         if (!quiz.start()) {
             cout << "\n  Input ended. Session closed.\n";
             break;
         }
 
         completedScores.push_back(quiz.getScore());
+        auto elapsed=chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now()-started).count();
+        cout << "  Elapsed session time: " << elapsed << " ms\n";
+        if (!historyPath.empty() && !storeAttempt(historyPath,{playerName,quiz.getScore(),
+                static_cast<int>(questions.size()),elapsed}))
+            cerr << "Could not save completed attempt to local history.\n";
         UI::header("PLAY AGAIN?", "Keep improving your score!");
 
         UI::color(UI::GREEN);
@@ -770,6 +849,7 @@ int main() {
         }
     }
 
+    if (!historyPath.empty()) showLeaderboard(historyPath, static_cast<int>(questions.size()));
     UI::color(UI::CYAN);
     cout << "  Keep practicing C++ and OOP. See you next time!\n";
     UI::reset();
