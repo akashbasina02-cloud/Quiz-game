@@ -4,7 +4,7 @@
 
 [![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?style=for-the-badge&logo=cplusplus)](Cpp-Quiz-Game/Cpp-Quiz-Game/main.cpp) [![Play](https://img.shields.io/badge/Run-Console%20Quiz-16A085?style=for-the-badge)](#build-and-run) [![Documentation](https://img.shields.io/badge/View-Technical%20README-8B5CF6?style=for-the-badge)](Cpp-Quiz-Game/Cpp-Quiz-Game/README.md)
 
-A playable console-based quiz application with ten multiple-choice C++/OOP questions, immediate answer explanations, progress and score visualization, final accuracy and replay. The app is coded in C++17 and uses only the standard library plus platform-specific console handling.
+A playable console-based quiz application with ten multiple-choice C++/OOP questions, immediate answer explanations, progress and score visualization, final accuracy, missed-answer review, and session-level best score and improvement across replays. The app is coded in C++17 and uses only the standard library plus platform-specific console handling.
 
 ## Design
 
@@ -14,7 +14,7 @@ A playable console-based quiz application with ten multiple-choice C++/OOP quest
 | Question / MCQQuestion | Abstract base class and polymorphic display |
 | QuestionBank | Ten questions and explanations |
 | InputValidator | Range and input validation |
-| Quiz / Result | Session flow, scoring and dashboard |
+| Quiz / Result | Session flow, scoring, dashboard, and missed-answer review |
 
 ## Build and run
 
@@ -26,12 +26,24 @@ g++ -std=c++17 -Wall -Wextra main.cpp -o quiz_game
 
 On Windows using MinGW, compile with `-o quiz_game.exe` and run `quiz_game.exe`. Choose category 1, answer 1–4, press Enter when prompted, and choose Y or N to replay or exit.
 
+## Regression checks
+
+```bash
+python3 test_quiz.py
+```
+
+Run this command from the repository root with Python 3 and a C++17 compiler available. The harness builds the actual console executable into a temporary directory with strict compiler warnings, then checks seven black-box scenarios: perfect and mixed scores, missed-answer explanations, reset and progress on replay, interrupted attempts, malformed input, EOF at each interactive prompt, and the original sample file. Python is only a test runner; the application itself remains C++.
+
+The session-end dashboard counts completed attempts, records the highest and most recent score, and shows the score change from the first attempt. Incomplete attempts are excluded. This history exists only for the current session; no player data is stored to disk.
+
 ## Screenshots
 
 [![Question screen](Cpp-Quiz-Game/Cpp-Quiz-Game/screenshots/output1.png)](Cpp-Quiz-Game/Cpp-Quiz-Game/screenshots/output1.png)
 [![Result dashboard](Cpp-Quiz-Game/Cpp-Quiz-Game/screenshots/output2.png)](Cpp-Quiz-Game/Cpp-Quiz-Game/screenshots/output2.png)
 
 [Sample input](Cpp-Quiz-Game/Cpp-Quiz-Game/data/input.txt) · [Sample output](Cpp-Quiz-Game/Cpp-Quiz-Game/output/sample_output.txt) · [Source](Cpp-Quiz-Game/Cpp-Quiz-Game/main.cpp)
+
+Screenshots and the recorded sample show the original interface before the current review/history improvements.
 
 The implementation is currently in `main.cpp`; `functions.h` and `functions.cpp` are placeholders for future modularization. No database or external dependencies are needed.
 
