@@ -1,5 +1,10 @@
 # C++ Quiz Game
 
+<p align="center"><a href="#build-and-run"><img src="readme-overview.svg" width="100%" alt="C++ QUIZ GAME: 10 Questions; 07 Regression groups; 17 C++ standard"/></a></p>
+
+[![Try: Quick start](https://img.shields.io/badge/Try-Quick%20start-16A085?style=for-the-badge)](#build-and-run) [![Inspect: View C++ code](https://img.shields.io/badge/Inspect-View%20C%2B%2B%20code-7C3AED?style=for-the-badge)](Cpp-Quiz-Game/Cpp-Quiz-Game/main.cpp) [![CI: Verified run](https://img.shields.io/badge/CI-Verified%20run-DB2777?style=for-the-badge)](https://github.com/akashbasina02-cloud/Quiz-game/actions/runs/53114608958)
+
+
 **C++17 · Console UI · Object-oriented programming**
 
 [![C++](https://img.shields.io/badge/C%2B%2B-17-00599C?style=for-the-badge&logo=cplusplus)](Cpp-Quiz-Game/Cpp-Quiz-Game/main.cpp) [![Play](https://img.shields.io/badge/Run-Console%20Quiz-16A085?style=for-the-badge)](#build-and-run) [![Documentation](https://img.shields.io/badge/View-Technical%20README-8B5CF6?style=for-the-badge)](Cpp-Quiz-Game/Cpp-Quiz-Game/README.md)
