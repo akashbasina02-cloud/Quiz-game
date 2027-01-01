@@ -1,5 +1,10 @@
 # 🎮 C++ Quiz Game
 
+<p align="center"><a href="../../README.md#build-and-run"><img src="../../readme-overview.svg" width="100%" alt="C++ QUIZ GAME: 10 Questions; 07 Regression groups; 17 C++ standard"/></a></p>
+
+[![Run: C++17](https://img.shields.io/badge/Run-C%2B%2B17-16A085?style=for-the-badge)](../../README.md#build-and-run) [![Inspect: main.cpp](https://img.shields.io/badge/Inspect-main.cpp-7C3AED?style=for-the-badge)](main.cpp) [![CI: 7 regression groups](https://img.shields.io/badge/CI-7%20regression%20groups-DB2777?style=for-the-badge)](https://github.com/akashbasina02-cloud/Quiz-game/actions/runs/53114608958)
+
+
 A console-based **C++ Quiz Game System** built to practice and demonstrate **Object-Oriented Programming (OOP)** concepts. The project also includes a polished terminal interface with progress bars, score visualization, feedback, explanations, and a final performance dashboard.
 
 ## ✨ Features
