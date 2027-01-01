@@ -31,8 +31,8 @@ class ConsoleRegression(unittest.TestCase):
             check=True, capture_output=True, text=True, timeout=60,
         )
 
-    def run_quiz(self, input_text):
-        process = subprocess.run([str(self.exe)], input=input_text,
+    def run_quiz(self, input_text, *args):
+        process = subprocess.run([str(self.exe), *args], input=input_text,
                                  capture_output=True, text=True, timeout=5)
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertNotIn("\x1b", process.stdout)
@@ -88,6 +88,37 @@ class ConsoleRegression(unittest.TestCase):
         for text in cases:
             with self.subTest(text=text):
                 self.run_quiz(text)
+
+    def test_quick_drill_and_seed(self):
+        result = self.run_quiz("Ada\n1\n" + attempt(CORRECT[:5], "n"), "--quick")
+        self.assertRegex(result, r"FINAL SCORE\s*:\s*5\s*/\s*5")
+        self.assertIn("Elapsed session time", result)
+        a = self.run_quiz("Ada\n1\n" + attempt(WRONG, "n"), "--seed", "42")
+        b = self.run_quiz("Ada\n1\n" + attempt(WRONG, "n"), "--seed", "42")
+        review = lambda x: re.findall(r"(?m)^  Q\d+: (.*)$", x)
+        self.assertEqual(review(a), review(b))
+        self.assertEqual(len(review(a)), 10)
+        self.assertNotEqual(review(a)[0], "Which keyword is used to create a class in C++?")
+
+    def test_opt_in_history_and_interruption(self):
+        history = Path(self.tmp.name) / "history.txt"
+        history.write_text('unparseable row\n', encoding="utf-8")
+        self.run_quiz("Ada One\n1\n" + attempt(CORRECT, "n"), "--history", str(history))
+        out = self.run_quiz("Second Player\n1\n" + attempt(WRONG, "y") + "4\n",
+                            "--history", str(history))
+        self.assertIn("LOCAL LEADERBOARD", out)
+        self.assertIn("1. Ada One | 10/10", out)
+        self.assertIn("2. Second Player | 0/10", out)
+        self.assertEqual(len(history.read_text().splitlines()), 3)
+        quick = self.run_quiz("Third Player\n1\n" + attempt(CORRECT[:5], "n"),
+                              "--quick", "--history", str(history))
+        self.assertIn("1. Third Player | 5/5", quick)
+        self.assertNotIn("Ada One | 10/10", quick)
+
+    def test_invalid_seed_is_rejected(self):
+        result = subprocess.run([str(self.exe), "--seed", "-2"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Invalid argument", result.stderr)
 
     def test_preserves_original_sample(self):
         sample = (APP / "data" / "input.txt").read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
 # C++ Quiz Game
 
-<p align="center"><a href="#build-and-run"><img src="readme-overview.svg" width="100%" alt="C++ QUIZ GAME: 10 Questions; 07 Regression groups; 17 C++ standard"/></a></p>
+<p align="center"><a href="#build-and-run"><img src="readme-overview.svg" width="100%" alt="C++ QUIZ GAME: 10 Questions; 10 Regression groups; 17 C++ standard"/></a></p>
 
 [![Try: Quick start](https://img.shields.io/badge/Try-Quick%20start-16A085?style=for-the-badge)](#build-and-run) [![Inspect: View C++ code](https://img.shields.io/badge/Inspect-View%20C%2B%2B%20code-7C3AED?style=for-the-badge)](Cpp-Quiz-Game/Cpp-Quiz-Game/main.cpp) [![CI: Verified run](https://img.shields.io/badge/CI-Verified%20run-DB2777?style=for-the-badge)](https://github.com/akashbasina02-cloud/Quiz-game/actions/runs/53114608958)
 
@@ -31,15 +31,28 @@ g++ -std=c++17 -Wall -Wextra main.cpp -o quiz_game
 
 On Windows using MinGW, compile with `-o quiz_game.exe` and run `quiz_game.exe`. Choose category 1, answer 1–4, press Enter when prompted, and choose Y or N to replay or exit.
 
+## Optional practice modes
+
+The original ten-question quiz remains the default; these flags add optional functionality without changing the sample input protocol.
+
+```bash
+./quiz_game --quick                 # five-question drill
+./quiz_game --seed 42               # reproducible randomized question order
+./quiz_game --quick --seed 42       # combine options
+./quiz_game --history /tmp/quiz-scores.txt  # opt-in local leaderboard
+```
+
+Each completed attempt reports elapsed wall-clock time. The leaderboard reads completed attempts from the specified local file, sorts scores from highest to lowest (elapsed time breaks ties), separates five- and ten-question rounds, and skips malformed records. Interrupted rounds are not saved. No file is created by default; `--history` explicitly stores the entered name, raw score, question count, and elapsed milliseconds. Use a local filename outside the repository and do not publish personal score records. The timer measures the full round, including pauses; it does not impose a deadline. Reproducible shuffle order is guaranteed within the same standard-library implementation and seed.
+
 ## Regression checks
 
 ```bash
 python3 test_quiz.py
 ```
 
-Run this command from the repository root with Python 3 and a C++17 compiler available. The harness builds the actual console executable into a temporary directory with strict compiler warnings, then checks seven black-box scenarios: perfect and mixed scores, missed-answer explanations, reset and progress on replay, interrupted attempts, malformed input, EOF at each interactive prompt, and the original sample file. Python is only a test runner; the application itself remains C++.
+Run this command from the repository root with Python 3 and a C++17 compiler available. The harness builds the actual console executable into a temporary directory with strict compiler warnings, then checks ten black-box regression groups: perfect and mixed scores, missed-answer explanations, reset and progress on replay, interrupted attempts, malformed input, EOF at each interactive prompt, and the original sample file. Python is only a test runner; the application itself remains C++.
 
-The session-end dashboard counts completed attempts, records the highest and most recent score, and shows the score change from the first attempt. Incomplete attempts are excluded. This history exists only for the current session; no player data is stored to disk.
+The session-end dashboard counts completed attempts, records the highest and most recent score, and shows the score change from the first attempt. Incomplete attempts are excluded. By default this history exists only for the current session; optional local persistence is documented above.
 
 ## Screenshots
 
